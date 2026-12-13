@@ -7,7 +7,7 @@
 
 # Required services
 
-#PAPERLESS_REDIS=redis://localhost:6379
+
 #PAPERLESS_DBHOST=localhost
 #PAPERLESS_DBPORT=5432
 #PAPERLESS_DBNAME=paperless

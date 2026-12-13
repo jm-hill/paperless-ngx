@@ -1,9 +1,6 @@
 #!/usr/bin/env python3
-"""
-Simple script which attempts to ping the Redis broker as set in the environment for
-a certain number of times, waiting a little bit in between
-
-"""
+"""Simple script which attempts to ping the Redis broker as set in the
+environment for a certain number of times, waiting a little bit in between """
 import os
 import sys
 import time
@@ -16,27 +13,26 @@ if __name__ == "__main__":
     MAX_RETRY_COUNT: Final[int] = 5
     RETRY_SLEEP_SECONDS: Final[int] = 5
 
-    REDIS_URL: Final[str] = os.getenv("PAPERLESS_REDIS", "redis://localhost:6379")
+    # Set Redis host, port, user, and password from environment, including
+    # default values.
+    redis_host = os.getenv("REDIS_HOST", "localhost")
+    redis_port = os.getenv("REDIS_PORT", "6379")
+    redis_user = os.getenv("REDIS_USER", "")
+    redis_password = os.getenv("REDIS_PASSWORD", "")
+
+    # Create REDIS_URL
+    REDIS_URL = f"redis://{redis_user}:{redis_password}@{redis_host}:{redis_port}"
 
     print(f"Waiting for Redis: {REDIS_URL}", flush=True)
 
-    attempt = 0
-    with Redis.from_url(url=REDIS_URL) as client:
-        while attempt < MAX_RETRY_COUNT:
-            try:
-                client.ping()
-                break
-            except Exception:
-                print(
-                    f"Redis ping #{attempt} failed, waiting {RETRY_SLEEP_SECONDS}s",
-                    flush=True,
-                )
-                time.sleep(RETRY_SLEEP_SECONDS)
-                attempt += 1
-
-    if attempt >= MAX_RETRY_COUNT:
-        print(f"Failed to connect to: {REDIS_URL}")
-        sys.exit(os.EX_UNAVAILABLE)
-    else:
-        print(f"Connected to Redis broker: {REDIS_URL}")
-        sys.exit(os.EX_OK)
+    # Ping Redis
+    for retry_count in range(MAX_RETRY_COUNT):
+        try:
+            redis = Redis.from_url(REDIS_URL)
+            redis.ping()
+            print(f"Redis is up: {REDIS_URL}", flush=True)
+            sys.exit(0)
+        except Exception as e:
+            print(f"Unable to connect to Redis: {REDIS_URL}", flush=True)
+            print(f"Exception: {e}", flush=True)
+            time.sleep(RETRY_SLEEP_SECONDS)
